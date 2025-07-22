@@ -1,0 +1,5 @@
+cd nlp100/01
+ls
+python3 nlp00.py
+
+cd ..　で戻る
