@@ -24,8 +24,10 @@ while node and node.next and node.next.next:
     features3 = node3.feature.split(',')
 
     if (features1[0] == "名詞" and
-        node2.surface == "の" and features2[0] == "助詞"  and features3[0] == "名詞"):
-        phrase = f"{node1.surface}の{node3.surface}"
-        print(phrase)
+        node2.surface == "の" and features3[0] == "名詞"):
+        reult = f"{node1.surface}の{node3.surface}"
+        print(reult)
 
     node = node.next
+    
+#指定された名詞句を抽出するために、ノードを3つずつ見ていく必要があると考えた。1つ目を決めてからその次、その次と3つのノードをまとめて、1つ目と3つ目のノードが名詞で、2つ目のノードが「の」である場合に、その3つのノードを連結してreultに入れて表示するようにした。

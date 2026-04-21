@@ -4,39 +4,41 @@ import gzip
 import json
 import re
 import MeCab
+from collections import Counter
 
-# MeCab（分かち書き）の準備
-tagger = MeCab.Tagger(r'-r /etc/mecabrc')
+tagger = MeCab.Tagger(r'-r /etc/mecabrc -d /usr/lib/x86_64-linux-gnu/mecab/dic/mecab-ipadic-neologd')
+tagger.parse('') 
 
-# 単語の頻度を記録するための辞書
-word_freq = {}
+def clean_markup(text):
+    text = re.sub(r"'{2,}", "", text) 
+    text = re.sub(r"\[\[([^|\]]+?\|)?([^\]]+?)\]\]", r"\2", text)
+    text = re.sub(r"\{\{lang\|[^\|]+\|([^\}]+)\}\}", r"\1", text)
+    text = re.sub(r"\{\{仮リンク\|([^\|]+)\|[^\|]+\|[^\}]+\}\}", r"\1", text)
+    text = re.sub(r"\{\{[^\}]+\}\}", "", text)
+    text = re.sub(r"\[\[(ファイル|画像):[^\]]+\]\]", "", text)
+    text = re.sub(r"<.*?>", "", text)
+    text = re.sub(r"http[s]?://\S+", "", text)
+    text = re.sub(r"[|=*{}[\]<>]", "", text)
+    return text
 
-# Wikipediaデータ（gzip）を読み込む
-with gzip.open('jawiki-country.json.gz', 'rt') as f:
-    for line in f:
-        data = json.loads(line)
-        text = data.get('text', '')
+word_counter = Counter()
 
-        # マークアップを削除
-        text = re.sub(r'\[\[.*?\]\]', '', text)
-        text = re.sub(r'\{\{.*?\}\}', '', text)
-        text = re.sub(r'<.*?>', '', text)
-        text = re.sub(r"'''|''", '', text)
+with gzip.open("jawiki-country.json.gz", "rt", encoding="utf-8") as json_f:
+    for line in json_f:
+        article = json.loads(line)
+        text = clean_markup(article["text"])
+        node = tagger.parseToNode(text)
+        while node:
+            surface = node.surface
+            feature = node.feature.split(",")
+            base = surface
+            if len(feature) >= 7 and feature[6] not in ("", "*"):
+                base = feature[6]
+            if not re.search(r'\w', base):
+                node = node.next
+                continue
+            word_counter[base] += 1
+            node = node.next
 
-        # 分かち書きして単語を取り出す
-        words = tagger.parse(text).strip().split()
-
-        # 単語の出現回数を数える
-        for word in words:
-            if word in word_freq:
-                word_freq[word] += 1
-            else:
-                word_freq[word] = 1
-
-# 出現頻度が高い順に並べる
-sorted_words = sorted(word_freq.items(), key=lambda x: x[1], reverse=True)
-
-# 上位20語を表示
-for word, count in sorted_words[:20]:
+for word, count in word_counter.most_common(20):
     print(f"{word}: {count}")
-  

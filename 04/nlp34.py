@@ -1,43 +1,34 @@
-#「メロスは激怒した。」の係り受け木を可視化せよ。
+#文章textにおいて、「メロス」が主語であるときの述語を抽出せよ。
 
-# cabocha.txt を開いて行ごとに読む
-with open('cabocha.txt', encoding='utf-8') as f:
-    lines = f.readlines()
+f = open("cabocha.txt", "r", encoding="utf-8")
+lines = f.readlines()
+f.close()
 
-# 文節番号ごとの係り先を入れる箱
-target = {}
-# 文節ごとの単語（表層）を入れる箱
-token = {}
-# 今どの文節にいるかを記録する変数（-1は未定）
-now_chunk = -1
+chunks = []
+links = [] 
+chunk = ""
 
-# 1行ずつ処理する
 for line in lines:
     line = line.strip()
-
-    if line == 'EOS':
-        # 文の終わり → 係り元と係り先を表示する
-        for from_id in target:
-            to_id = target[from_id]
-            if to_id != -1:
-                from_text = ''.join(token[from_id])
-                to_text = ''.join(token[to_id])
-                print(from_text, '\t', to_text)
-
-        # 次の文のために初期化する
-        target.clear()
-        token.clear()
-        now_chunk = -1
-        continue
-
-    if line.startswith('*'):
-        # 文節行だった場合（例: * 0 1D ...）
-        parts = line.split()
-        now_chunk = int(parts[1])           # この文節の番号
-        to_chunk = int(parts[2].rstrip('D'))# 係り先の番号（Dは削除）
-        target[now_chunk] = to_chunk
-        token[now_chunk] = []
+    if line.startswith("*"):
+        if chunk != "":
+            chunks.append(chunk)
+            chunk = ""
+        parts = line.split(" ")
+        dst = parts[2][:-1]
+        links.append(int(dst))
+    elif line == "EOS":
+        if chunk != "":
+            chunks.append(chunk)
+            chunk = ""
+        for i in range(len(links)):
+            if "メロス" in chunks[i] and links[i] != -1:
+                print(chunks[i], "・", chunks[links[i]])
+        chunks = []
+        links = []
+        chunk = ""
     else:
-        # 通常の形態素行 → 表層を追加
-        surface = line.split('\t')[0]
-        token[now_chunk].append(surface)
+        word = line.split("\t")[0]
+        chunk = chunk + word
+
+#「メロス」が主語である文節を見つけ、その文節が係っている文節を表示するようにした。33と途中までは一緒。chunks[i]に「メロス」が含まれているかをinで確認し、もし含まれていればその文節と、その文節が係っている文節（links[i]）を表示するようにした。
